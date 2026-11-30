@@ -93,7 +93,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar o básico
-        run: pip install pillow modal
+        run: pip install pillow modal gradio_client
       - name: Gerar pela nuvem (FLUX - Cloudflare, depois Modal) - lote ${{ matrix.lote.lote }} de ${{ matrix.lote.total }}
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -101,6 +101,7 @@ jobs:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           TOGETHER_API_KEY: ${{ secrets.TOGETHER_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           case "${{ matrix.lote.modo }}" in shorts) S="--shorts";; miniaturas) S="--miniaturas";; *) S="";; esac
           python -m fabrica.imagens "videos/${{ matrix.lote.slug }}" $S --lote ${{ matrix.lote.lote }} --total ${{ matrix.lote.total }} --nuvem

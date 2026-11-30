@@ -20,8 +20,6 @@ def serve(m):
 
 
 def main():
-    if os.environ.get("HF_TOKEN"):
-        print(ORIGINAL); return
     achados = []
     for busca in ("FLUX.1-schnell", "flux-schnell", "flux.1-schnell"):
         try:

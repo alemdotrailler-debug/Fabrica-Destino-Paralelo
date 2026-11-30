@@ -43,7 +43,7 @@ def _tem_modal():
 
 
 def disponivel():
-    return _tem_cf() or _tem_modal() or _tem_together()
+    return _tem_cf() or _tem_modal() or _tem_together() or bool(os.environ.get("HF_TOKEN"))
 
 
 def _texto(prompt):
@@ -188,10 +188,60 @@ def _gerar_modal(prompt, w, h, passos=4):
     raise ErroNuvem("Modal: " + ultimo[:200])
 
 
+# ---------------------------------------------------------------- Hugging Face ZeroGPU (grátis, conta sem cartão)
+# Usa um Space público do FLUX.1 schnell numa GPU compartilhada; a conta grátis tem alguns minutos de GPU por dia.
+ESPACOS_HF = [e.strip() for e in os.environ.get("HF_ESPACOS", "black-forest-labs/FLUX.1-schnell").split(",") if e.strip()]
+_HF = {}
+
+
+def _tem_hf():
+    return bool(os.environ.get("HF_TOKEN"))
+
+
+def _cliente_hf(espaco):
+    if espaco not in _HF:
+        from gradio_client import Client
+        try:
+            _HF[espaco] = Client(espaco, token=os.environ["HF_TOKEN"], verbose=False)
+        except TypeError:                                   # versões antigas do gradio_client
+            _HF[espaco] = Client(espaco, hf_token=os.environ["HF_TOKEN"], verbose=False)
+    return _HF[espaco]
+
+
+def _gerar_hf(prompt, w, h, passos=4):
+    from PIL import Image, ImageOps
+    W, H = (1024, 576) if w > h else ((576, 1024) if h > w else (1024, 1024))
+    ultimo = ""
+    for espaco in ESPACOS_HF:
+        for tent in range(1, 4):
+            try:
+                res = _cliente_hf(espaco).predict(prompt=_texto(prompt), seed=0, randomize_seed=True, width=W, height=H,
+                                                 num_inference_steps=max(1, min(8, passos)), api_name="/infer")
+                arq = res[0] if isinstance(res, (list, tuple)) else res
+                if isinstance(arq, dict):
+                    arq = arq.get("path") or arq.get("url")
+                im = Image.open(arq).convert("RGB")
+                if abs(w / h - im.width / im.height) > 0.02:
+                    alvo = (im.width, round(im.width * h / w)) if w >= h else (round(im.height * w / h), im.height)
+                    im = ImageOps.fit(im, alvo, Image.LANCZOS)
+                return im if im.width >= w else im.resize((w, h), Image.LANCZOS)
+            except Exception as e:
+                ultimo = f"{type(e).__name__}: {e}"
+                low = ultimo.lower()
+                if "quota" in low or "exceeded" in low:
+                    raise CotaAcabou("Hugging Face: cota diária de GPU acabou (" + ultimo[:160] + ")")
+                if any(k in low for k in ("401", "unauthorized", "invalid token", "invalid credentials")):
+                    raise ErroNuvem("Hugging Face: acesso negado (" + ultimo[:160] + ")")
+                _HF.pop(espaco, None)
+                time.sleep(6 * tent)
+    raise ErroNuvem("Hugging Face: " + ultimo[:200])
+
+
 # ---------------------------------------------------------------- cadeia de provedores
 ULTIMO = ""          # nome do provedor que gerou a última imagem
 _ESGOTADOS = set()
-_PROVEDORES = (("Cloudflare", _tem_cf, _gerar_cf), ("Modal", _tem_modal, _gerar_modal), ("Together", _tem_together, _gerar_together))
+_PROVEDORES = (("Cloudflare", _tem_cf, _gerar_cf), ("HuggingFace", _tem_hf, _gerar_hf), ("Modal", _tem_modal, _gerar_modal),
+               ("Together", _tem_together, _gerar_together))
 
 
 def gerar(prompt, w, h, passos=4):
