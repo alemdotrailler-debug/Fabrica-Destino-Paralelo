@@ -363,8 +363,7 @@ def _tem_nvidia():
 def _gerar_nvidia(prompt, w, h, passos=4):
     W, H = (1344, 768) if w > h else ((768, 1344) if h > w else (1024, 1024))
     url = os.environ.get("NVIDIA_URL", "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell")
-    corpo = {"prompt": _texto(prompt)[:1500], "width": W, "height": H, "steps": max(1, min(4, passos)),
-             "seed": random.randint(0, 2**31 - 1)}
+    corpo = {"prompt": _texto(prompt)[:1500], "width": W, "height": H, "steps": max(1, min(4, passos))}
     d = _post_json(url, corpo, os.environ["NVIDIA_API_KEY"].strip(), "NVIDIA")
     return _ajustar(_imagem_de_json(d), w, h)
 
