@@ -79,12 +79,12 @@ Cada cena: `@H` (herói) + emoção + ação + símbolo + fundo. Ex.: `@H shocke
 - Cena sem ação (herói parado sem emoção nem símbolo).
 - Personagem protegido de franquia, pôster ou logo.
 
-## 10. Formato "Do Dia 1 ao Dia 100" (adicionado em 30/11/2026)
+## 10. Formato "Do Dia 1 ao Dia 100" (adicionado em 30/11/2026; vídeos de 15–20 min)
 - Contador fixo no canto superior esquerdo: "DIA" branco pequeno + número amarelo grande (Anton) + hora embaixo (05h40).
 - Cartão de entrada de cada dia no centro: "DIA 25" amarelo gigante + "03h10 · título do capítulo".
 - Selos de momento no topo, pílula escura com borda dourada e texto amarelo: "O QUE NINGUÉM TE CONTA" e "SE VOCÊ CHEGOU AGORA".
 - Cartão de regra: "REGRA Nº 1" amarelo + texto da regra branco grande.
 - Mundo vivo: partículas animadas por cima da imagem conforme o clima do dia (brasas, chuva, neve, poeira, bolhas, folhas).
-- Imagens mais longas (12–15 s) com câmera contínua; uma imagem nova a cada mudança de ação.
+- Imagens de 8–10 s com câmera contínua (vídeo de 15–20 min); uma imagem nova a cada mudança de ação.
 - Miniatura: "DIA 100" enorme em degradê amarelo→laranja na coluna de texto, herói chibi com cara séria/ferida do outro
   lado e o cenário perigoso atrás (referência: miniaturas do Sobrevivente Palito).
