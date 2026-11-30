@@ -6,6 +6,9 @@ on:
     paths:
       - "videos/*/roteiro.py"
       - "pedidos.txt"
+  schedule:
+    # 00:30 UTC = 21h30 de Brasília: a cota diária da Cloudflare já voltou. Continua os vídeos de pendentes.txt.
+    - cron: "30 0 * * *"
   workflow_dispatch:
     inputs:
       video:
@@ -37,7 +40,9 @@ jobs:
       - name: Descobrir o que gerar
         id: quais
         run: |
-          if [ -n "${{ github.event.inputs.video }}" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            L=$(grep -v '^#' pendentes.txt 2>/dev/null | tr '\n' ' ')
+          elif [ -n "${{ github.event.inputs.video }}" ]; then
             L="${{ github.event.inputs.video }}"
           else
             L=$(git diff --name-only HEAD~1 HEAD -- 'videos/*/roteiro.py' | cut -d/ -f2 | sort -u | tr '\n' ' ')
@@ -117,6 +122,38 @@ jobs:
           path: trabalho/${{ matrix.lote.slug }}/img
           retention-days: 3
 
+  guardar:
+    # guarda no repositório (cache_img/<slug>/) toda imagem gerada hoje, para não perder nada se a cota acabar no meio
+    needs: [descobrir, imagens]
+    if: ${{ !cancelled() && needs.descobrir.outputs.lotes != '[]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar as imagens de todos os lotes
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: img-*
+          path: dl
+      - name: Guardar em cache_img e salvar
+        run: |
+          n=0
+          for d in dl/img-*; do
+            [ -d "$d" ] || continue
+            slug=$(basename "$d" | sed -E 's/^img-(.*)-(longo|shorts|miniaturas)-[0-9]+$/\1/')
+            mkdir -p "cache_img/$slug"
+            for f in "$d"/*.jpg; do [ -f "$f" ] && cp -n "$f" "cache_img/$slug/" && n=$((n+1)); done
+          done
+          echo "imagens guardadas: $n"
+          git config user.name "fabrica-bot"
+          git config user.email "fabrica-bot@users.noreply.github.com"
+          git add cache_img
+          git commit -m "Imagens guardadas ($n)" || { echo "nada novo"; exit 0; }
+          for i in 1 2 3 4 5; do
+            git pull --rebase -X theirs origin ${{ github.ref_name }} && git push && break
+            sleep $((RANDOM % 10 + 3))
+          done
+
   montar:
     needs: [descobrir, imagens]
     # roda também quando o job de imagens foi pulado (todas as imagens vieram de você, sem nada a gerar)
@@ -182,7 +219,7 @@ jobs:
         run: |
           git config user.name "fabrica-bot"
           git config user.email "fabrica-bot@users.noreply.github.com"
-          git add saida
+          git add saida pendentes.txt
           git commit -m "Vídeo pronto: ${{ matrix.item.nome }}" || { echo "nada novo"; exit 0; }
           for i in 1 2 3 4 5; do
             git pull --rebase -X theirs origin ${{ github.ref_name }} && git push && break

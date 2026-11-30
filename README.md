@@ -38,9 +38,25 @@ Você tem {NUM:13|ANOS} de vida. {BOOM} || @H shocked, giant hourglass behind
 - `{NUM:13|ANOS}` número grande na tela (e falado); `{BOOM}` impacto + tremor + flash; `{FLASH}` só flash.
 - `humor`: `tenso`, `epico` ou `calmo` (música de fundo).
 
+## Formato "DO DIA 1 AO DIA 100" (filme completo, 40–90 min)
+Modelo completo e explicado em `MODELO_DIA100.py` (inspirado no Sobrevivente Palito, adaptado ao canal).
+- Blocos = dias: `dict(nome="DIA 11", hora="16h40", titulo="Chuva e maré", fx="chuva", ...)`. Na tela: contador fixo
+  "DIA 11 / 16h40" no canto e cartão grande na entrada do dia. Na descrição: capítulos "Dia 11, 16h40 — Chuva e maré".
+- Viradas (dias 25, 50, 75): `tipo="virada"`, `capitulo="Se você chegou agora"`, com `{RESUMO}`.
+- `{DICA}` selo "O QUE NINGUÉM TE CONTA"; `{REGRA:1|TEXTO}` cartão da regra (só tela, escreva a regra na fala também).
+- Depois de `||`: `+` continua a imagem anterior (a câmera segue andando, sem corte); `=N` usa a imagem N do vídeo longo
+  (nos Shorts não gasta cota; a imagem horizontal entra inteira sobre fundo desfocado).
+- `fx` = animação por cima da imagem: brasas, faiscas, cinzas, poeira, neve, chuva, bolhas, folhas.
+- Miniatura: `titulo="DIA 100"`, linha pequena com o lugar/anime, etiqueta com a curiosidade.
+
+## Vídeos grandes: a fábrica continua sozinha
+A nuvem grátis dá ~70 imagens por dia. Toda imagem gerada fica guardada em `cache_img/<nome>/` e não é gerada de novo.
+Se faltar imagem, o vídeo não é montado e entra em `pendentes.txt`; todo dia às 21h30 de Brasília (cota renovada) a
+fábrica continua de onde parou, até montar e publicar o Release. Vídeo de 60 min com 1 imagem a cada ~13 s ≈ 4 dias.
+
 ## Regras do canal (não esquecer)
 - Título "E se você…", narração em 2ª pessoa, blocos de escolha, slogan "Uma escolha. Mil consequências." no fecho.
 - Só anime. Nunca repetir tema (`temas_feitos.txt`). Herói original, sem desenhar personagens protegidos.
-- Roteiro longo 1.500–2.200 palavras; curto ~130.
+- Roteiro longo 1.500–2.200 palavras; curto ~130; DIA 1 ao DIA 100: 6.000–12.000 palavras (40–90 min).
 - Publicar sempre público; no Destino Paralelo os horários que o usuário diz são horário de Brasília.
 - Visual: seguir `ESTILO.md` (anime chibi quente, contorno grosso, legenda amarela) e conferir `referencias/estilo/` antes de gerar imagens.

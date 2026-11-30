@@ -83,6 +83,7 @@ def main():
     modo = "shorts" if a.shorts else ("miniaturas" if a.miniaturas else "longo")
     saida = os.path.join(pasta_trabalho(R.SLUG), "img")
     os.makedirs(saida, exist_ok=True)
+    importadas.restaurar_cache(R, saida)
     todas = importadas.faltantes(R, a.pasta, modo)          # o que você importou não precisa ser gerado
     minhas = [c for i, c in enumerate(todas) if i % a.total == a.lote]
 

@@ -51,7 +51,8 @@ def montar_tempos(cenas, narr):
 def blocos_info(cenas, tempos):
     B = {}
     for c, t in zip(cenas, tempos):
-        b = B.setdefault(c["bloco"], dict(nome=c["bnome"], titulo=c["btitulo"], t0=t["t0"], t1=t["t1"], cap=None))
+        b = B.setdefault(c["bloco"], dict(nome=c["bnome"], titulo=c["btitulo"], hora=c.get("hora"), tipo=c.get("tipo"),
+                                          t0=t["t0"], t1=t["t1"], cap=None))
         b["t1"] = t["t1"]
     return [B[k] for k in sorted(B)]
 
@@ -102,7 +103,9 @@ def fazer_miniaturas(R, pasta, saida):
 def descricao_longa(R, bl):
     caps = []
     for k, b in enumerate(bl):
-        if b["titulo"]:
+        if b.get("hora"):
+            nome = f"{b['nome'].title()}, {b['hora']}" + (f" — {b['titulo'][:1].upper() + b['titulo'][1:].lower()}" if b["titulo"] else "")
+        elif b["titulo"]:
             nome = f"{b['nome'].title()} · {b['titulo'].capitalize()}"
         else:
             nome = (R.BLOCOS[k].get("capitulo") or ("O gancho" if k == 0 else "O desfecho"))
@@ -117,6 +120,19 @@ def descricao_longa(R, bl):
     return "\n\n".join(p for p in partes if p)
 
 
+def pendentes(pedido, adicionar):
+    """pendentes.txt: vídeos esperando a cota do dia seguinte (o agendamento das 21h30 continua de onde parou)."""
+    f = os.path.join(RAIZ, "pendentes.txt")
+    L = [l.strip() for l in open(f, encoding="utf-8")] if os.path.exists(f) else []
+    itens = [l for l in L if l and not l.startswith("#")]
+    if adicionar and pedido not in itens:
+        itens.append(pedido)
+    if not adicionar and pedido in itens:
+        itens.remove(pedido)
+    open(f, "w", encoding="utf-8").write("# vídeos esperando cota de imagens (a fábrica continua sozinha às 21h30)\n"
+                                         + "".join(i + "\n" for i in itens))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pasta")
@@ -128,18 +144,29 @@ def main():
     saida = os.path.join(RAIZ, "saida", R.SLUG)
     os.makedirs(saida, exist_ok=True)
     modo = "shorts" if a.shorts else ("miniaturas" if a.miniaturas else "longo")
+    guardadas = importadas.restaurar_cache(R, os.path.join(pasta, "img"))   # imagens de dias anteriores
+    if guardadas:
+        log(f"{guardadas} imagens guardadas de dias anteriores")
     usadas = importadas.aplicar(R, a.pasta, modo, os.path.join(pasta, "img"))   # imagens suas (Tubefy etc.), se houver
     if usadas:
         log(f"{usadas} imagens importadas por você")
     relatorio_imagens(pasta, saida, modo, usadas)
-    faltam = [c["id"] for c in plano.todas_as_imagens(R, modo)
-              if not os.path.exists(os.path.join(pasta, "img", c["id"] + ".jpg"))]
+    precisa = {c["id"] for c in plano.todas_as_imagens(R, modo)}
+    if modo != "miniaturas":
+        precisa |= {c["img"] for p in plano.producoes(R, modo) for c in p["cenas"]}   # inclui as reaproveitadas
+    faltam = sorted(i for i in precisa if not os.path.exists(os.path.join(pasta, "img", i + ".jpg")))
+    pedido = R.SLUG + ("" if modo == "longo" else ":" + modo)
     if faltam and os.environ.get("SEM_LOCAL") == "1":
-        # trava de qualidade: não monta vídeo com imagens faltando (ex.: cota diária da Cloudflare acabou)
+        # trava de qualidade: não monta vídeo com imagens faltando (ex.: cota diária da Cloudflare acabou).
+        # O que já foi gerado fica guardado em cache_img/ e o pedido entra em pendentes.txt: às 21h30 a fábrica continua sozinha.
+        feitas = len(precisa) - len(faltam)
         open(os.path.join(saida, f"imagens_{modo}.txt"), "a", encoding="utf-8").write(
-            f"NAO MONTADO: faltaram {len(faltam)} imagens (cota da nuvem acabou?). Rode de novo depois que a cota voltar (21h de Brasília).\n")
-        log(f"faltam {len(faltam)} imagens; vídeo NÃO montado")
+            f"NAO MONTADO AINDA: {feitas} de {len(precisa)} imagens prontas (guardadas). Faltam {len(faltam)}. "
+            f"A fábrica continua sozinha todo dia às 21h30 de Brasília, quando a cota volta.\n")
+        pendentes(pedido, True)
+        log(f"faltam {len(faltam)} imagens; vídeo NÃO montado (continua amanhã)")
         return
+    pendentes(pedido, False)
     if a.miniaturas:
         log("miniaturas:", fazer_miniaturas(R, pasta, saida))
     elif not a.shorts:

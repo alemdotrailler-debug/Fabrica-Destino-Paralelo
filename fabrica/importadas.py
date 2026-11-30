@@ -100,11 +100,37 @@ def mapa(R, pasta_video, modo):
     return out
 
 
+def pasta_cache(R):
+    """Imagens já geradas em dias anteriores ficam guardadas no repositório (cache_img/<slug>/<id>.jpg).
+    Assim a cota diária da nuvem vai somando dia após dia até completar um vídeo grande."""
+    from fabrica.comum import RAIZ
+    return os.path.join(RAIZ, "cache_img", R.SLUG)
+
+
+def no_cache(R):
+    p = pasta_cache(R)
+    return {f[:-4] for f in os.listdir(p) if f.endswith(".jpg")} if os.path.isdir(p) else set()
+
+
+def restaurar_cache(R, destino):
+    """Copia as imagens guardadas para trabalho/<slug>/img (sem sobrescrever)."""
+    import shutil
+    os.makedirs(destino, exist_ok=True)
+    n = 0
+    for id_ in no_cache(R):
+        d = os.path.join(destino, id_ + ".jpg")
+        if not os.path.exists(d):
+            shutil.copy(os.path.join(pasta_cache(R), id_ + ".jpg"), d)
+            n += 1
+    return n
+
+
 def faltantes(R, pasta_video, modo):
-    """Imagens que o modelo grátis ainda precisa gerar (tudo menos o que foi importado)."""
+    """Imagens que o modelo grátis ainda precisa gerar (tudo menos o que foi importado ou já está guardado)."""
     feitas = mapa(R, pasta_video, modo)
+    guardadas = no_cache(R)
     return [c for c in plano.todas_as_imagens(R, modo)
-            if c["id"] not in feitas and not _thumb_extra_de_importada(R, c["id"], feitas)]
+            if c["id"] not in feitas and c["id"] not in guardadas and not _thumb_extra_de_importada(R, c["id"], feitas)]
 
 
 def _thumb_extra_de_importada(R, id_, feitas):

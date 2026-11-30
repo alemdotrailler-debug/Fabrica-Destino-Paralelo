@@ -25,6 +25,9 @@ def main(pasta):
             if c["bnome"] != bloco and p["orient"] == "h":
                 bloco = c["bnome"]
                 L.append(f"\n[{c['bnome']}{' — ' + c['btitulo'] if c['btitulo'] else ''}]  clima: {c['humor']}")
+            if not c.get("propria", True):
+                L.append(f"{i:03d}  (sem imagem nova: continua {c['img']}) {c['texto']}")
+                continue
             L.append(f"{i:03d}  {c['texto']}")
         L.append("")
     out = os.path.join(pasta, "cenas.txt")

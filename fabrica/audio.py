@@ -61,7 +61,9 @@ def mixar(cenas, tempos, saida_wav, total):
     tt = np.arange(int(0.45 * SR)) / SR
     whoosh = rng.randn(len(tt)) * np.exp(-((tt - 0.12) / 0.06) ** 2) * 0.12
     boom = np.convolve(rng.randn(len(tt)), np.ones(60) / 60, "same") * np.exp(-tt * 5) * 2.4
-    for c, t in zip(cenas[1:], tempos[1:]):
+    for c0, c, t in zip(cenas, cenas[1:], tempos[1:]):
+        if c.get("img", c["id"]) == c0.get("img", c0["id"]):
+            continue                                   # mesma imagem continuando: sem "whoosh" de corte
         i0 = max(0, int((t["t0"] - 0.1) * SR))
         seg = whoosh[:max(0, min(len(whoosh), n - i0))]
         mix[i0:i0 + len(seg)] += seg
