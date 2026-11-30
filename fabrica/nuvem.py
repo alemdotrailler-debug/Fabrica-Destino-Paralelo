@@ -322,7 +322,7 @@ def _post_json(url, corpo, chave, nome, extra=None):
         h.update(extra or {})
         req = urllib.request.Request(url, data=json.dumps(corpo).encode(), method="POST", headers=h)
         try:
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with urllib.request.urlopen(req, timeout=90) as r:
                 return json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
             txt = e.read().decode("utf-8", "ignore")[:300]
@@ -337,6 +337,9 @@ def _post_json(url, corpo, chave, nome, extra=None):
             time.sleep(10 * tent + random.random() * 5)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             ultimo = str(e)
+            if tent >= 2 and "timed out" in ultimo:
+                # serviço não responde: pula este provedor no resto do lote em vez de perder minutos por imagem
+                raise CotaAcabou(f"{nome}: sem resposta ({ultimo[:120]})")
             time.sleep(8 * tent)
     raise ErroNuvem(f"{nome}: {ultimo[:200]}")
 
