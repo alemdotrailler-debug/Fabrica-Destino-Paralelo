@@ -26,6 +26,18 @@ def _tem_together():
     return bool(os.environ.get("TOGETHER_API_KEY"))
 
 
+def _normalizar_modal():
+    """Aceita as chaves da Modal coladas com espaços, com o comando inteiro ou trocadas entre si."""
+    import re
+    tudo = os.environ.get("MODAL_TOKEN_ID", "") + " " + os.environ.get("MODAL_TOKEN_SECRET", "")
+    i, s = re.search(r"ak-[A-Za-z0-9]+", tudo), re.search(r"as-[A-Za-z0-9]+", tudo)
+    if i and s:
+        os.environ["MODAL_TOKEN_ID"], os.environ["MODAL_TOKEN_SECRET"] = i.group(0), s.group(0)
+
+
+_normalizar_modal()
+
+
 def _tem_modal():
     return bool(os.environ.get("MODAL_TOKEN_ID") and os.environ.get("MODAL_TOKEN_SECRET"))
 

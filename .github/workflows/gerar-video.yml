@@ -65,6 +65,12 @@ jobs:
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
           if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then echo "Modal não configurada: pulando"; exit 0; fi
+          # aceita a chave colada com espaços, com o comando inteiro da Modal ou com as duas trocadas
+          TUDO="$MODAL_TOKEN_ID $MODAL_TOKEN_SECRET"
+          ID=$(echo "$TUDO" | grep -o 'ak-[A-Za-z0-9]*' | head -1); SEC=$(echo "$TUDO" | grep -o 'as-[A-Za-z0-9]*' | head -1)
+          echo "diagnóstico: id começa com ak-? $([ -n "$ID" ] && echo sim || echo NAO) (${#ID} caracteres) | secret começa com as-? $([ -n "$SEC" ] && echo sim || echo NAO) (${#SEC} caracteres)"
+          if [ -z "$ID" ] || [ -z "$SEC" ]; then echo "As chaves da Modal não têm o formato ak-... / as-...: confira os secrets"; exit 1; fi
+          export MODAL_TOKEN_ID="$ID" MODAL_TOKEN_SECRET="$SEC"
           pip install -q modal
           modal deploy fabrica/modal_flux.py
 
