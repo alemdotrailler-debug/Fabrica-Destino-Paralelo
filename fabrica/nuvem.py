@@ -43,7 +43,7 @@ def _tem_modal():
 
 
 def disponivel():
-    return _tem_cf() or _tem_modal() or _tem_together() or bool(os.environ.get("HF_TOKEN")) or _tem_poll()
+    return _tem_cf() or _tem_modal() or _tem_together() or bool(os.environ.get("HF_TOKEN")) or _tem_poll() or _tem_freeai() or _tem_nvidia()
 
 
 def _texto(prompt):
@@ -280,11 +280,101 @@ def _gerar_poll(prompt, w, h, passos=4):
     raise ErroNuvem("Pollinations: " + ultimo)
 
 
+# ---------------------------------------------------------------- utilitário: acha a imagem em qualquer resposta JSON
+def _imagem_de_json(d):
+    """Procura base64 ou URL de imagem em qualquer formato de resposta (data[0].b64_json, artifacts[0].base64, url...)."""
+    from PIL import Image
+    pilha = [d]
+    while pilha:
+        x = pilha.pop()
+        if isinstance(x, dict):
+            for k in ("b64_json", "base64", "image", "image_base64", "b64"):
+                v = x.get(k)
+                if isinstance(v, str) and len(v) > 1000:
+                    v = v.split(",", 1)[1] if v.startswith("data:") else v
+                    return Image.open(io.BytesIO(base64.b64decode(v))).convert("RGB")
+            for k in ("url", "image_url", "output"):
+                v = x.get(k)
+                if isinstance(v, str) and v.startswith("http"):
+                    req = urllib.request.Request(v, headers={"User-Agent": "fabrica-destino"})
+                    with urllib.request.urlopen(req, timeout=120) as r:
+                        return Image.open(io.BytesIO(r.read())).convert("RGB")
+            pilha += list(x.values())
+        elif isinstance(x, list):
+            pilha += x
+    raise ErroNuvem("resposta sem imagem: " + json.dumps(d)[:200])
+
+
+def _ajustar(im, w, h):
+    from PIL import Image, ImageOps
+    if abs(w / h - im.width / im.height) > 0.02:
+        alvo = (im.width, round(im.width * h / w)) if w >= h else (round(im.height * w / h), im.height)
+        im = ImageOps.fit(im, alvo, Image.LANCZOS)
+    return im if im.width >= w else im.resize((w, h), Image.LANCZOS)
+
+
+def _post_json(url, corpo, chave, nome, extra=None):
+    """POST com tentativas; classifica cota (CotaAcabou) e acesso negado (ErroNuvem)."""
+    ultimo = ""
+    for tent in range(1, 5):
+        h = {"Authorization": "Bearer " + chave, "Content-Type": "application/json", "Accept": "application/json",
+             "User-Agent": "fabrica-destino"}
+        h.update(extra or {})
+        req = urllib.request.Request(url, data=json.dumps(corpo).encode(), method="POST", headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            txt = e.read().decode("utf-8", "ignore")[:300]
+            low = txt.lower()
+            ultimo = f"HTTP {e.code}: {txt}"
+            if e.code in (401, 403) and not any(k in low for k in ("credit", "quota", "limit")):
+                raise ErroNuvem(f"{nome}: acesso negado ({ultimo[:160]})")
+            if e.code == 402 or any(k in low for k in ("insufficient", "credits", "quota", "exceeded", "balance", "tokens left")):
+                raise CotaAcabou(f"{nome}: {ultimo[:160]}")
+            if e.code in (400, 422):
+                raise ErroNuvem(f"{nome}: pedido recusado ({ultimo[:200]})")
+            time.sleep(10 * tent + random.random() * 5)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            ultimo = str(e)
+            time.sleep(8 * tent)
+    raise ErroNuvem(f"{nome}: {ultimo[:200]}")
+
+
+# ---------------------------------------------------------------- Free.ai (FLUX schnell; ~30 imagens grátis por dia)
+def _tem_freeai():
+    return bool(os.environ.get("FREEAI_API_KEY"))
+
+
+def _gerar_freeai(prompt, w, h, passos=4):
+    W, H = (1024, 576) if w > h else ((576, 1024) if h > w else (1024, 1024))
+    url = os.environ.get("FREEAI_URL", "https://api.free.ai/v1/image/generate/")
+    corpo = {"model": os.environ.get("FREEAI_MODELO", "flux-1-schnell"), "prompt": _texto(prompt)[:1500],
+             "width": W, "height": H, "size": f"{W}x{H}", "n": 1}
+    d = _post_json(url, corpo, os.environ["FREEAI_API_KEY"].strip(), "Free.ai")
+    return _ajustar(_imagem_de_json(d), w, h)
+
+
+# ---------------------------------------------------------------- NVIDIA (FLUX schnell; 1.000 créditos grátis no cadastro)
+def _tem_nvidia():
+    return bool(os.environ.get("NVIDIA_API_KEY"))
+
+
+def _gerar_nvidia(prompt, w, h, passos=4):
+    W, H = (1344, 768) if w > h else ((768, 1344) if h > w else (1024, 1024))
+    url = os.environ.get("NVIDIA_URL", "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell")
+    corpo = {"prompt": _texto(prompt)[:1500], "width": W, "height": H, "steps": max(1, min(4, passos)),
+             "seed": random.randint(0, 2**31 - 1)}
+    d = _post_json(url, corpo, os.environ["NVIDIA_API_KEY"].strip(), "NVIDIA")
+    return _ajustar(_imagem_de_json(d), w, h)
+
+
 # ---------------------------------------------------------------- cadeia de provedores
 ULTIMO = ""          # nome do provedor que gerou a última imagem
 _ESGOTADOS = set()
-_PROVEDORES = (("Cloudflare", _tem_cf, _gerar_cf), ("HuggingFace", _tem_hf, _gerar_hf),
-               ("Pollinations", _tem_poll, _gerar_poll), ("Modal", _tem_modal, _gerar_modal),
+# ordem: primeiro as cotas que renovam todo dia; a NVIDIA (pacote único) fica de reserva
+_PROVEDORES = (("Cloudflare", _tem_cf, _gerar_cf), ("HuggingFace", _tem_hf, _gerar_hf), ("FreeAI", _tem_freeai, _gerar_freeai),
+               ("Pollinations", _tem_poll, _gerar_poll), ("NVIDIA", _tem_nvidia, _gerar_nvidia), ("Modal", _tem_modal, _gerar_modal),
                ("Together", _tem_together, _gerar_together))
 
 
