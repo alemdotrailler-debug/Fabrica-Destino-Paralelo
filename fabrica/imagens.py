@@ -80,6 +80,8 @@ def main():
     ap.add_argument("--total", type=int, default=1)
     a = ap.parse_args()
     R = carregar_roteiro(a.pasta)
+    if getattr(R, "PROVEDORES", None):                       # roteiro de teste pode escolher a fonte de imagem
+        os.environ["FABRICA_PROVEDORES"] = ",".join(R.PROVEDORES)
     modo = "shorts" if a.shorts else ("miniaturas" if a.miniaturas else "longo")
     saida = os.path.join(pasta_trabalho(R.SLUG), "img")
     os.makedirs(saida, exist_ok=True)

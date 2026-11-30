@@ -382,8 +382,9 @@ def gerar(prompt, w, h, passos=4):
     """Tenta a Cloudflare; se a cota diária acabar, a Modal (FLUX em GPU); por último a Together. Mesmo modelo, mesmo visual."""
     global ULTIMO
     erros = []
+    so = [x.strip() for x in os.environ.get("FABRICA_PROVEDORES", "").split(",") if x.strip()]   # teste: só estes
     for nome, tem, fn in _PROVEDORES:
-        if nome in _ESGOTADOS or not tem():
+        if nome in _ESGOTADOS or not tem() or (so and nome not in so):
             continue
         try:
             im = fn(prompt, w, h, passos)
