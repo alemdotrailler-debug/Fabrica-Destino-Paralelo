@@ -1,3 +1,2 @@
 # vídeos esperando cota de imagens (a fábrica continua sozinha às 21h30)
 ds_noite100
-teste_freeai
