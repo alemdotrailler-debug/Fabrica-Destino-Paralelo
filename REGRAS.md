@@ -31,6 +31,35 @@ Por isso, regras obrigatórias:
    ou desafio direto ao "você", link do longo na descrição.
 5. Depois de cada longo publicado, conferir a retenção em 48–72 h (vidIQ `audience_retention`) e anotar aqui o que mudou.
 
+## 2b. Por que o roteiro do Palito prende (análise da transcrição completa, 30/11/2026)
+Vídeo analisado: "Ilha Deserta: Sobrevivendo Sozinho do Dia 1 ao Dia 100" (1h23, ~16.900 palavras).
+Comparado com o nosso "E SE Você e a Hinata Renascessem em Naruto?" (14 min; restavam 43% aos 25 s e 21% com 1 min 30 s).
+
+| O que o Palito faz | Medida no roteiro dele | O que o nosso antigo fazia |
+|---|---|---|
+| Abre com SENSAÇÃO física e um problema concreto ("boca cheia de areia", "o barco está a 400 m") | 0 nomes da franquia no 1º minuto | abria com 8 nomes do anime em 90 s (Naruto, Hinata, Byakugan, Hiashi, Hizashi, Neji...) e exigia conhecer a história |
+| Herói comum e sem vantagem (ajudante de convés) | você não sabe o que vem | "você" era o Naruto e lembrava de tudo: sem incerteza, sem medo |
+| Relógio sempre andando ("Dia 11, 16h40") | ~71 marcações de dia/hora (1 por minuto) | saltos vagos ("4 anos se passam", "nos dias seguintes") |
+| Números concretos o tempo todo (30 cocos → 19, 1,5 L, 20 kg, 400 m) | ~80 números com unidade (1 por minuto) | quase nenhum |
+| Dica real que a pessoa leva para a vida ("Aqui vai o que ninguém te conta...") | 22 dicas (1 a cada ~4 min) | nenhuma |
+| Problemas pequenos que se resolvem com ação (água, fogo, abrigo, pesca) | um problema novo a cada 1–3 min | dilemas políticos resolvidos com uma frase/conversa |
+| Vários mistérios abertos ao mesmo tempo (luz das 3h10, setas nas árvores, pegadas, peixe roubado); cada um que fecha abre outro | 3–4 laços abertos sempre | 1 promessa só ("no final você vai saber") |
+| Regras que voltam (11 vezes) e são quebradas no clímax | regra nº 1 quebrada no fim, por escolha | "Escolha N" fechava cada bloco: ponto natural para sair do vídeo |
+| Prévias concretas ("Antes do dia 50, você vai...") + resumo para quem entrou no meio | 3 viradas | nenhuma |
+| Detalhes pequenos que voltam no final (o chapéu, "amanhã você pilota um pedaço", o nome Tomás) | final em círculo | final com resumo das escolhas |
+| Emoção: solidão → companhia → perda → volta | morte do aliado aos ~73% | pouca perda real |
+
+**Regras que saem disso (obrigatórias no roteiro do canal):**
+1. 1º minuto: zero ou no máximo 1 nome da franquia; só sensação + problema físico + promessa. A franquia entra aos poucos.
+2. Herói original e comum, que NÃO sabe o futuro. Proibido "você renasce e lembra de tudo" como motor da história.
+3. Marcação de tempo (dia/noite + hora) a cada ~1 min e pelo menos 1 número concreto por minuto (distâncias, litros, contas).
+4. Pelo menos 3 mistérios abertos ao mesmo tempo; quando fechar um, abrir outro na mesma cena.
+5. A cada 1–3 min um problema pequeno e físico, resolvido com ação e conhecimento (não com uma frase mágica).
+6. Nada de cartão "ESCOLHA N" que encerra o assunto: o dilema acontece dentro do dia e deixa consequência pendurada.
+7. Dica real a cada ~1,5–2 min nos vídeos de 15–20 min (8 a 12 por vídeo), misturando fatos do anime e de sobrevivência real.
+8. Plantar 3 detalhes pequenos no começo (um objeto, uma frase de alguém, um nome) e fazer os 3 voltarem no final.
+9. Checklist antes de entregar: contar dicas, marcações de tempo, números, laços abertos e nomes no 1º minuto.
+
 ## 3. Títulos e miniaturas
 - Aplicar os 16 gatilhos do PDF "O Segredo dos Títulos Impulsáveis" (pedir o PDF ao usuário se não estiver no chat).
 - Gatilhos já usados com sucesso: número (100 dias), desafio pessoal ("Sobrevivi"), lugar proibido em MAIÚSCULAS (FORA),

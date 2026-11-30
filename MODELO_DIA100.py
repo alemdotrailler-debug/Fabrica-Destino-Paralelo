@@ -8,6 +8,7 @@ DURAÇÃO: 15 a 20 min = 2.200 a 3.000 palavras narradas (140-150 palavras por m
   Divisão sugerida: abertura/Dia 1 ~3 min | Dias 2-24 ~3 min | virada 25 ~1 min | Dias 26-49 ~3 min | virada 50 ~1 min |
   Dias 51-74 ~3 min | virada 75 ~1 min | Dias 76-100 + final ~3 min. Cerca de 10 a 14 blocos de dia, saltando dias.
 
+ANTES DE ESCREVER: ler REGRAS.md seções 2 e 2b (por que o roteiro do Palito prende + checklist).
 ESTRUTURA (ver também REGRAS.md, seção 2 — ajustes de retenção):
   0. TRAILER (bloco tipo="trailer", capitulo="Abertura", sem dia): 3 a 5 linhas de uma cena forte do final + pergunta.
      Primeiros 15 s = situação + perigo + promessa. Até ~1 min, TODA linha com imagem própria (imagem nova a cada 3-4 s).
