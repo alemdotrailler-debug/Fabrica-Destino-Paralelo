@@ -1,4 +1,4 @@
-"""Teste rápido da fonte NVIDIA (2 imagens, sem seed). Pode apagar depois."""
+"""Teste rápido da fonte NVIDIA (2 imagens, espera maior). Pode apagar depois."""
 SLUG = "teste_nvidia"
 TITULO = "Teste NVIDIA"
 PROVEDORES = ["NVIDIA"]

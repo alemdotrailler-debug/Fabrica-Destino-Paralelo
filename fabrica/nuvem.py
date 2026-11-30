@@ -313,7 +313,7 @@ def _ajustar(im, w, h):
     return im if im.width >= w else im.resize((w, h), Image.LANCZOS)
 
 
-def _post_json(url, corpo, chave, nome, extra=None):
+def _post_json(url, corpo, chave, nome, extra=None, espera=90):
     """POST com tentativas; classifica cota (CotaAcabou) e acesso negado (ErroNuvem)."""
     ultimo = ""
     for tent in range(1, 5):
@@ -322,8 +322,11 @@ def _post_json(url, corpo, chave, nome, extra=None):
         h.update(extra or {})
         req = urllib.request.Request(url, data=json.dumps(corpo).encode(), method="POST", headers=h)
         try:
-            with urllib.request.urlopen(req, timeout=90) as r:
-                return json.loads(r.read().decode())
+            with urllib.request.urlopen(req, timeout=espera) as r:
+                corpo_r = r.read().decode()
+                if r.status == 202:                       # NVIDIA: pedido na fila; consulta até ficar pronto
+                    return _nvcf_esperar(r.headers.get("NVCF-REQID"), chave, espera)
+                return json.loads(corpo_r)
         except urllib.error.HTTPError as e:
             txt = e.read().decode("utf-8", "ignore")[:300]
             low = txt.lower()
@@ -342,6 +345,21 @@ def _post_json(url, corpo, chave, nome, extra=None):
                 raise CotaAcabou(f"{nome}: sem resposta ({ultimo[:120]})")
             time.sleep(8 * tent)
     raise ErroNuvem(f"{nome}: {ultimo[:200]}")
+
+
+def _nvcf_esperar(reqid, chave, espera):
+    """Fila da NVIDIA (resposta 202): consulta o status até a imagem ficar pronta."""
+    if not reqid:
+        raise ErroNuvem("NVIDIA: resposta 202 sem NVCF-REQID")
+    url = "https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/" + reqid
+    for _ in range(40):
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + chave, "Accept": "application/json",
+                                                   "NVCF-POLL-SECONDS": "30"})
+        with urllib.request.urlopen(req, timeout=espera) as r:
+            if r.status == 200:
+                return json.loads(r.read().decode())
+        time.sleep(3)
+    raise ErroNuvem("NVIDIA: fila não terminou")
 
 
 # ---------------------------------------------------------------- Free.ai (FLUX schnell; ~30 imagens grátis por dia)
@@ -367,7 +385,8 @@ def _gerar_nvidia(prompt, w, h, passos=4):
     W, H = (1344, 768) if w > h else ((768, 1344) if h > w else (1024, 1024))
     url = os.environ.get("NVIDIA_URL", "https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell")
     corpo = {"prompt": _texto(prompt)[:1500], "width": W, "height": H, "steps": max(1, min(4, passos))}
-    d = _post_json(url, corpo, os.environ["NVIDIA_API_KEY"].strip(), "NVIDIA")
+    d = _post_json(url, corpo, os.environ["NVIDIA_API_KEY"].strip(), "NVIDIA",
+                   extra={"NVCF-POLL-SECONDS": "60"}, espera=int(os.environ.get("NVIDIA_ESPERA", "300")))
     return _ajustar(_imagem_de_json(d), w, h)
 
 
