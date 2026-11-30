@@ -9,6 +9,8 @@ on:
   schedule:
     # 00:30 UTC = 21h30 de Brasília: a cota diária da Cloudflare já voltou. Continua os vídeos de pendentes.txt.
     - cron: "30 0 * * *"
+    # 15:00 UTC = 12h de Brasília: usa a cota diária grátis do Hugging Face (volta 24 h depois do primeiro uso)
+    - cron: "0 15 * * *"
   workflow_dispatch:
     inputs:
       video:
