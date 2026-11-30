@@ -1,4 +1,4 @@
-"""Teste rápido da fonte FreeAI (2 imagens, teste 3). Pode apagar depois."""
+"""Teste rápido da fonte FreeAI (2 imagens, teste 4). Pode apagar depois."""
 SLUG = "teste_freeai"
 TITULO = "Teste FreeAI"
 PROVEDORES = ["FreeAI"]

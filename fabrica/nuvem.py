@@ -352,7 +352,7 @@ def _tem_freeai():
 def _gerar_freeai(prompt, w, h, passos=4):
     W, H = (1024, 576) if w > h else ((576, 1024) if h > w else (1024, 1024))
     url = os.environ.get("FREEAI_URL", "https://api.free.ai/v1/image/generate/")
-    corpo = {"model": os.environ.get("FREEAI_MODELO", "flux-1-schnell"), "prompt": _texto(prompt)[:1500],
+    corpo = {"model": os.environ.get("FREEAI_MODELO", "flux-schnell"), "prompt": _texto(prompt)[:1500],
              "width": W, "height": H, "size": f"{W}x{H}", "n": 1}
     d = _post_json(url, corpo, os.environ["FREEAI_API_KEY"].strip(), "Free.ai")
     return _ajustar(_imagem_de_json(d), w, h)
