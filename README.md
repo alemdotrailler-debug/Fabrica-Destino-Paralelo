@@ -1,5 +1,7 @@
 # Fábrica do Destino Paralelo
 
+**Regras do canal: leia `REGRAS.md` primeiro** (formato, retenção, títulos, fontes de imagem, publicação).
+
 Gera vídeos do canal **Destino Paralelo** (anime, "E se você…", português) de ponta a ponta, só com ferramentas grátis,
 no GitHub Actions. Fábrica separada da Crónicas del Pergamino — nada é compartilhado.
 

@@ -8,7 +8,9 @@ DURAÇÃO: 15 a 20 min = 2.200 a 3.000 palavras narradas (140-150 palavras por m
   Divisão sugerida: abertura/Dia 1 ~3 min | Dias 2-24 ~3 min | virada 25 ~1 min | Dias 26-49 ~3 min | virada 50 ~1 min |
   Dias 51-74 ~3 min | virada 75 ~1 min | Dias 76-100 + final ~3 min. Cerca de 10 a 14 blocos de dia, saltando dias.
 
-ESTRUTURA:
+ESTRUTURA (ver também REGRAS.md, seção 2 — ajustes de retenção):
+  0. TRAILER (bloco tipo="trailer", capitulo="Abertura", sem dia): 3 a 5 linhas de uma cena forte do final + pergunta.
+     Primeiros 15 s = situação + perigo + promessa. Até ~1 min, TODA linha com imagem própria (imagem nova a cada 3-4 s).
   1. ABERTURA (DIA 1, hora exata): sensações, quem "você" é (com profissão/papel e nomes de pessoas próximas),
      como você chegou ali. Lista do que você tem ("Cinco objetos e uma lata de sardinha...").
      As 3 REGRAS ditas em voz alta e mostradas com {REGRA:n|texto}. Elas voltam o vídeo inteiro.
@@ -31,7 +33,8 @@ MARCAÇÕES (além de {NUM}, {BOOM}, {FLASH}):
   depois de '||':  descrição = imagem nova  |  +  = continua a imagem anterior  |  =N = reaproveita a imagem N do longo
   fx do bloco (animação por cima da imagem): brasas, faiscas, cinzas, poeira, neve, chuva, bolhas, folhas
 
-ECONOMIA DE IMAGENS: a nuvem grátis dá ~70 imagens por dia. Use 1 imagem nova a cada 2 linhas ("+" na outra):
+SHORTS: 30 a 40 s (75-100 palavras), começando no conflito, título em pergunta/desafio ao "você".
+ECONOMIA DE IMAGENS: depois do primeiro minuto, 1 imagem nova a cada 2 linhas ("+" na outra):
   ~1 imagem a cada 8-10 s => vídeo de 15-20 min ~ 100 a 130 imagens ~ 2 dias de cota. A fábrica guarda o que já fez
   (cache_img/) e continua sozinha às 21h30 até completar. Shorts com "=N" não gastam cota.
 """
