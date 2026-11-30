@@ -43,7 +43,7 @@ def _tem_modal():
 
 
 def disponivel():
-    return _tem_cf() or _tem_modal() or _tem_together() or bool(os.environ.get("HF_TOKEN"))
+    return _tem_cf() or _tem_modal() or _tem_together() or bool(os.environ.get("HF_TOKEN")) or _tem_poll()
 
 
 def _texto(prompt):
@@ -237,10 +237,54 @@ def _gerar_hf(prompt, w, h, passos=4):
     raise ErroNuvem("Hugging Face: " + ultimo[:200])
 
 
+# ---------------------------------------------------------------- Pollinations (FLUX, grátis; com conta: sem marca d'água)
+def _tem_poll():
+    return bool(os.environ.get("POLLINATIONS_TOKEN"))
+
+
+def _gerar_poll(prompt, w, h, passos=4):
+    from PIL import Image, ImageOps
+    import urllib.parse
+    W, H = (1024, 576) if w > h else ((576, 1024) if h > w else (1024, 1024))
+    tok = os.environ["POLLINATIONS_TOKEN"].strip()
+    q = urllib.parse.quote(_texto(prompt)[:1500], safe="")
+    par = urllib.parse.urlencode(dict(model="flux", width=W, height=H, nologo="true", private="true",
+                                      seed=random.randint(1, 2**31 - 1)))
+    urls = [os.environ.get("POLLINATIONS_URL", "https://gen.pollinations.ai/image/") + q + "?" + par,
+            "https://image.pollinations.ai/prompt/" + q + "?" + par + "&token=" + urllib.parse.quote(tok)]
+    ultimo = ""
+    for tent in range(1, 9):
+        url = urls[0] if tent % 2 else urls[1]
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok, "User-Agent": "fabrica-destino"})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                dados, tipo = r.read(), r.headers.get("Content-Type", "")
+            if not tipo.startswith("image") or len(dados) < 10000:
+                raise ErroNuvem(f"Pollinations: resposta sem imagem ({tipo}, {len(dados)} bytes)")
+            im = Image.open(io.BytesIO(dados)).convert("RGB")
+            if abs(w / h - im.width / im.height) > 0.02:
+                alvo = (im.width, round(im.width * h / w)) if w >= h else (round(im.height * w / h), im.height)
+                im = ImageOps.fit(im, alvo, Image.LANCZOS)
+            return im if im.width >= w else im.resize((w, h), Image.LANCZOS)
+        except urllib.error.HTTPError as e:
+            txt = e.read().decode("utf-8", "ignore")[:200]
+            ultimo = f"HTTP {e.code}: {txt}"
+            if e.code in (401, 403) and tent >= 2:
+                raise ErroNuvem("Pollinations: acesso negado (" + ultimo + ")")
+            if e.code == 402:
+                raise CotaAcabou("Pollinations: " + ultimo)
+            time.sleep(16 + random.random() * 10)            # fila: ~1 imagem a cada 15 s
+        except (urllib.error.URLError, TimeoutError, ConnectionError, ErroNuvem, OSError) as e:
+            ultimo = str(e)[:200]
+            time.sleep(10 * min(tent, 3))
+    raise ErroNuvem("Pollinations: " + ultimo)
+
+
 # ---------------------------------------------------------------- cadeia de provedores
 ULTIMO = ""          # nome do provedor que gerou a última imagem
 _ESGOTADOS = set()
-_PROVEDORES = (("Cloudflare", _tem_cf, _gerar_cf), ("HuggingFace", _tem_hf, _gerar_hf), ("Modal", _tem_modal, _gerar_modal),
+_PROVEDORES = (("Cloudflare", _tem_cf, _gerar_cf), ("HuggingFace", _tem_hf, _gerar_hf),
+               ("Pollinations", _tem_poll, _gerar_poll), ("Modal", _tem_modal, _gerar_modal),
                ("Together", _tem_together, _gerar_together))
 
 
