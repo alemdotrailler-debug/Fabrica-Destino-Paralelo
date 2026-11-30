@@ -29,7 +29,7 @@ imagem = (
 app = modal.App("fabrica-flux", image=imagem)
 
 
-@app.cls(gpu=GPU, timeout=900, scaledown_window=120, max_containers=4)
+@app.cls(gpu=GPU, timeout=900, scaledown_window=60, max_containers=1)   # 1 GPU só: economiza o crédito (cada GPU nova gasta ~1-2 min carregando o modelo)
 class Flux:
     @modal.enter()
     def carregar(self):
