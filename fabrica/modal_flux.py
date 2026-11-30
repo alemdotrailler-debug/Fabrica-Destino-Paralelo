@@ -10,20 +10,25 @@ import os
 import modal
 
 GPU = os.environ.get("MODAL_GPU", "A100-40GB")        # troque para "L40S" ou "A10G" se quiser outra GPU
-MODELO = "black-forest-labs/FLUX.1-schnell"           # Apache 2.0, sem pedir acesso
+# FLUX.1 schnell (licença Apache 2.0, pode ser copiado). O original passou a pedir login no Hugging Face;
+# o GitHub procura uma cópia aberta no formato diffusers e passa o nome em FLUX_REPO (ver o workflow).
+MODELO = os.environ.get("FLUX_REPO") or "black-forest-labs/FLUX.1-schnell"
 
 
 def baixar_modelo():
     from huggingface_hub import snapshot_download
     # só o formato do diffusers (ignora os arquivos soltos de 23 GB do topo do repositório)
-    snapshot_download(MODELO, ignore_patterns=["flux1-schnell.safetensors", "ae.safetensors", "*.md", ".gitattributes"])
+    snapshot_download(os.environ.get("FLUX_REPO") or MODELO, token=os.environ.get("HF_TOKEN") or None,
+                      ignore_patterns=["flux1-schnell.safetensors", "ae.safetensors", "*.md", ".gitattributes",
+                                       "*.gguf", "*fp8*", "*.ckpt"])
 
 
 imagem = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("numpy==1.26.4", "torch==2.5.1", "diffusers==0.32.2", "transformers==4.48.3", "accelerate==1.3.0",
                  "sentencepiece", "protobuf", "pillow", "huggingface_hub==0.27.1")
-    .run_function(baixar_modelo)
+    .env({"FLUX_REPO": MODELO})
+    .run_function(baixar_modelo, secrets=[modal.Secret.from_dict({"HF_TOKEN": os.environ.get("HF_TOKEN", "")})])
 )
 
 app = modal.App("fabrica-flux", image=imagem)

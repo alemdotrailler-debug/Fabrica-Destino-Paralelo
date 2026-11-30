@@ -63,6 +63,7 @@ jobs:
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then echo "Modal não configurada: pulando"; exit 0; fi
           # aceita a chave colada com espaços, com o comando inteiro da Modal ou com as duas trocadas
@@ -71,6 +72,9 @@ jobs:
           echo "diagnóstico: id começa com ak-? $([ -n "$ID" ] && echo sim || echo NAO) (${#ID} caracteres) | secret começa com as-? $([ -n "$SEC" ] && echo sim || echo NAO) (${#SEC} caracteres)"
           if [ -z "$ID" ] || [ -z "$SEC" ]; then echo "As chaves da Modal não têm o formato ak-... / as-...: confira os secrets"; exit 1; fi
           export MODAL_TOKEN_ID="$ID" MODAL_TOKEN_SECRET="$SEC"
+          # o FLUX original pede login no Hugging Face: usa uma cópia aberta (ou o original, se houver o secret HF_TOKEN)
+          export FLUX_REPO=$(python3 -m fabrica.achar_flux)
+          echo "modelo de imagem: $FLUX_REPO"
           pip install -q modal
           modal deploy fabrica/modal_flux.py
 
