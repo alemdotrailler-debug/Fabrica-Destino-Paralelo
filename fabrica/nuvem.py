@@ -43,7 +43,7 @@ def _tem_modal():
 
 
 def disponivel():
-    return _tem_cf() or _tem_modal() or _tem_together() or bool(os.environ.get("HF_TOKEN")) or _tem_poll() or _tem_freeai() or _tem_nvidia()
+    return _tem_cf() or _tem_modal() or _tem_together() or bool(os.environ.get("HF_TOKEN")) or _tem_poll() or _tem_freeai() or _tem_nvidia() or _tem_horde()
 
 
 def _texto(prompt):
@@ -390,12 +390,63 @@ def _gerar_nvidia(prompt, w, h, passos=4):
     return _ajustar(_imagem_de_json(d), w, h)
 
 
+# ---------------------------------------------------------------- AI Horde (grátis, voluntários; fila por "kudos")
+HORDE_MODELOS = [m.strip() for m in os.environ.get(
+    "HORDE_MODELOS", "Flux.1-Schnell fp8 (Compact),AlbedoBase XL (SDXL)").split(",") if m.strip()]
+
+
+def _tem_horde():
+    return bool(os.environ.get("AI_HORDE_KEY"))
+
+
+def _gerar_horde(prompt, w, h, passos=4):
+    base = "https://aihorde.net/api/v2"
+    chave = os.environ["AI_HORDE_KEY"].strip()
+    W, H = (1024, 576) if w > h else ((576, 1024) if h > w else (1024, 1024))
+    flux = "flux" in HORDE_MODELOS[0].lower()
+    corpo = {"prompt": _texto(prompt)[:1000], "nsfw": False, "censor_nsfw": True, "r2": True,
+             "models": HORDE_MODELOS,
+             "params": {"width": W, "height": H, "n": 1, "steps": 4 if flux else 25,
+                        "cfg_scale": 1 if flux else 6, "sampler_name": "k_euler"}}
+    cab = {"apikey": chave, "Client-Agent": "fabrica-destino:1.0:github", "Content-Type": "application/json"}
+    req = urllib.request.Request(base + "/generate/async", data=json.dumps(corpo).encode(), headers=cab, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            jid = json.loads(r.read().decode())["id"]
+    except urllib.error.HTTPError as e:
+        txt = e.read().decode("utf-8", "ignore")[:200]
+        if e.code in (401, 403):
+            raise ErroNuvem("AI Horde: acesso negado (" + txt + ")")
+        if e.code == 429 or "kudos" in txt.lower():
+            raise CotaAcabou("AI Horde: " + txt)
+        raise ErroNuvem(f"AI Horde: HTTP {e.code} {txt}")
+    limite = time.time() + int(os.environ.get("HORDE_ESPERA", "900"))      # até 15 min por imagem na fila
+    while time.time() < limite:
+        time.sleep(8)
+        with urllib.request.urlopen(urllib.request.Request(base + "/generate/check/" + jid, headers=cab), timeout=30) as r:
+            st = json.loads(r.read().decode())
+        if st.get("faulted") or not st.get("is_possible", True):
+            raise ErroNuvem("AI Horde: nenhum computador disponível para esse modelo")
+        if st.get("done"):
+            with urllib.request.urlopen(urllib.request.Request(base + "/generate/status/" + jid, headers=cab), timeout=60) as r:
+                res = json.loads(r.read().decode())
+            gens = res.get("generations") or []
+            if not gens:
+                raise ErroNuvem("AI Horde: terminou sem imagem")
+            return _ajustar(_imagem_de_json({"url": gens[0].get("img")}), w, h)
+    try:
+        urllib.request.urlopen(urllib.request.Request(base + "/generate/status/" + jid, headers=cab, method="DELETE"), timeout=30)
+    except Exception:
+        pass
+    raise CotaAcabou("AI Horde: fila longa demais (passou do tempo de espera)")
+
+
 # ---------------------------------------------------------------- cadeia de provedores
 ULTIMO = ""          # nome do provedor que gerou a última imagem
 _ESGOTADOS = set()
 # ordem: primeiro as cotas que renovam todo dia; a NVIDIA (pacote único) fica de reserva
 _PROVEDORES = (("Cloudflare", _tem_cf, _gerar_cf), ("HuggingFace", _tem_hf, _gerar_hf), ("FreeAI", _tem_freeai, _gerar_freeai),
-               ("Pollinations", _tem_poll, _gerar_poll), ("NVIDIA", _tem_nvidia, _gerar_nvidia), ("Modal", _tem_modal, _gerar_modal),
+               ("Pollinations", _tem_poll, _gerar_poll), ("AIHorde", _tem_horde, _gerar_horde), ("NVIDIA", _tem_nvidia, _gerar_nvidia), ("Modal", _tem_modal, _gerar_modal),
                ("Together", _tem_together, _gerar_together))
 
 
